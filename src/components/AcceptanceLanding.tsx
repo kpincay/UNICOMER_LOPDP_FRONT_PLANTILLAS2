@@ -188,7 +188,7 @@ export const AcceptanceLanding: React.FC<{ transactionId: string }> = ({ transac
                 process: acceptedPlantillaIds
             });
             await lopdService.registerAcceptance(transactionId, acceptedPlantillaIds);
-
+  
             setCompleted(true);
             sessionStorage.removeItem('pending_proceso_id');
         } catch (error) {
