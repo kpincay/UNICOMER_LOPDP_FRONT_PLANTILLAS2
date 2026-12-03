@@ -128,9 +128,24 @@ export const ReporteTransacciones: React.FC = () => {
     const getProcesoName = (trx: any) => {
         const pIds = getProcessIds(trx);
         if (pIds.length === 0) return 'Sin Proceso';
-        return pIds
-            .map(procesoId => procesos.find(p => p.id === procesoId)?.nombre || 'Proceso Desconocido')
-            .join(', ');
+        const procesosEncontrados = procesos.filter(proceso => pIds.includes(proceso.id));
+        const idsDesconocidos = pIds.filter(id => !procesosEncontrados.some(proceso => proceso.id === id));
+        const idsPlantillas = idsDesconocidos.filter(id => plantillas.some(plantilla => plantilla.id === id));
+        const nombres = procesosEncontrados.map(proceso => proceso.nombre);
+
+        if (nombres.length === 0 && idsPlantillas.length === pIds.length) {
+            const candidatos = procesos.filter(proceso => idsPlantillas.every(plantillaId =>
+                procesoPlantillas.some(rel => rel.procesoId === proceso.id && rel.plantillaId === plantillaId)
+            ));
+            if (candidatos.length > 0) {
+                return `Posible proceso según asociaciones actuales: ${candidatos.map(proceso => proceso.nombre).join(', ')}`;
+            }
+        }
+
+        if (idsDesconocidos.some(id => !idsPlantillas.includes(id)) || nombres.length === 0) {
+            nombres.push('Proceso no disponible');
+        }
+        return nombres.join(', ');
     };
 
     const filteredTransactions = transactions.filter(t => 

@@ -99,12 +99,18 @@ export const Dashboard: React.FC = () => {
             let procesoId = selectedProceso?.id;
 
             if (selectedProceso) {
-                await client.models.Proceso.update({
+                const res = await client.models.Proceso.update({
                     id: selectedProceso.id,
                     ...procesoData
                 }, { authMode: 'apiKey' });
+                if (res.errors?.length || !res.data) {
+                    throw new Error(res.errors?.map(error => error.message).join('; ') || 'No se pudo actualizar el proceso.');
+                }
             } else {
                 const res = await client.models.Proceso.create(procesoData, { authMode: 'apiKey' });
+                if (res.errors?.length || !res.data) {
+                    throw new Error(res.errors?.map(error => error.message).join('; ') || 'No se pudo crear el proceso.');
+                }
                 procesoId = res.data?.id;
             }
 
@@ -116,16 +122,22 @@ export const Dashboard: React.FC = () => {
                 // Add new relations
                 const toAdd = plantillasIds.filter((id: string) => !existingPlantillaIds.includes(id));
                 for (const pid of toAdd) {
-                    await client.models.ProcesoPlantilla.create({
+                    const res = await client.models.ProcesoPlantilla.create({
                         procesoId,
                         plantillaId: pid
                     }, { authMode: 'apiKey' });
+                    if (res.errors?.length || !res.data) {
+                        throw new Error(res.errors?.map(error => error.message).join('; ') || 'No se pudo asociar la plantilla.');
+                    }
                 }
 
                 // Delete removed relations
                 const toDelete = existingRelations.filter(pp => !plantillasIds.includes(pp.plantillaId));
                 for (const pp of toDelete) {
-                    await client.models.ProcesoPlantilla.delete({ id: pp.id }, { authMode: 'apiKey' });
+                    const res = await client.models.ProcesoPlantilla.delete({ id: pp.id }, { authMode: 'apiKey' });
+                    if (res.errors?.length || !res.data) {
+                        throw new Error(res.errors?.map(error => error.message).join('; ') || 'No se pudo desasociar la plantilla.');
+                    }
                 }
             }
 
@@ -134,7 +146,8 @@ export const Dashboard: React.FC = () => {
             fetchData();
         } catch (error) {
             console.error('Error saving proceso:', error);
-            alert('Error al guardar el proceso');
+            const detail = error instanceof Error ? `\n${error.message}` : '';
+            alert(`No se pudo guardar el proceso o sus plantillas. Algunos cambios podrían haberse guardado.${detail}`);
         }
     }
 

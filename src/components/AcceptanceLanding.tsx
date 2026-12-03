@@ -247,10 +247,10 @@ export const AcceptanceLanding: React.FC<{ transactionId: string }> = ({ transac
             </header>
 
             <main className="landing-content animate-fadeIn">
-                {!(procesoConfig?.tituloLanding?.toLowerCase().includes('buro') || procesoConfig?.tituloLanding?.toLowerCase().includes('buró') || procesoConfig?.nombre?.toLowerCase().includes('buro') || procesoConfig?.nombre?.toLowerCase().includes('buró')) && (
+                {(procesoConfig?.encabezadoLanding?.trim() || !(procesoConfig?.tituloLanding?.toLowerCase().includes('buro') || procesoConfig?.tituloLanding?.toLowerCase().includes('buró') || procesoConfig?.nombre?.toLowerCase().includes('buro') || procesoConfig?.nombre?.toLowerCase().includes('buró'))) && (
                     <div className="customer-info acceptance-intro glass-card">
                         <h3>Hola, {transaction?.nombres} {transaction?.apellidoPaterno}</h3>
-                        <p>Antes de empezar, ten en cuenta que necesitamos tu consentimiento para el tratamiento de tus datos personales, en la política de privacidad.</p>
+                        <p>{replacePlaceholders(procesoConfig?.encabezadoLanding?.trim(), transaction) || 'Antes de empezar, ten en cuenta que necesitamos tu consentimiento para el tratamiento de tus datos personales, en la política de privacidad.'}</p>
                     </div>
                 )}
 

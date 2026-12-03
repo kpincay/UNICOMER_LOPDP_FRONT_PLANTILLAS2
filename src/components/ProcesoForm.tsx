@@ -20,6 +20,7 @@ export const ProcesoForm: React.FC<ProcesoFormProps> = ({ proceso, plantillas, s
         plantillasIds: [] as string[]
     });
     const [loading, setLoading] = useState(false);
+    const [plantillasError, setPlantillasError] = useState(false);
 
     useEffect(() => {
         if (proceso) {
@@ -35,6 +36,10 @@ export const ProcesoForm: React.FC<ProcesoFormProps> = ({ proceso, plantillas, s
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!proceso && formData.plantillasIds.length === 0) {
+            setPlantillasError(true);
+            return;
+        }
         setLoading(true);
         try {
             await onSave(formData);
@@ -80,12 +85,16 @@ export const ProcesoForm: React.FC<ProcesoFormProps> = ({ proceso, plantillas, s
                             />
                         </div>
                         <div className="form-group">
-                            <label>Plantillas Asociadas</label>
+                            <label htmlFor="proceso-plantillas">Plantillas Asociadas {!proceso && <span className="required">*</span>}</label>
                             <Select
+                                inputId="proceso-plantillas"
+                                aria-invalid={plantillasError}
+                                aria-errormessage={plantillasError ? 'proceso-plantillas-error' : undefined}
                                 isMulti
                                 options={plantillaOptions}
                                 value={selectedOptions}
                                 onChange={(selected) => {
+                                    if (selected.length > 0) setPlantillasError(false);
                                     setFormData({
                                         ...formData,
                                         plantillasIds: selected.map(s => s.value)
@@ -122,6 +131,11 @@ export const ProcesoForm: React.FC<ProcesoFormProps> = ({ proceso, plantillas, s
                                     }),
                                 }}
                             />
+                            {plantillasError && (
+                                <span id="proceso-plantillas-error" role="alert" style={{ color: 'var(--danger-color, #b91c1c)', fontSize: '0.85rem' }}>
+                                    Selecciona al menos una plantilla para crear el proceso.
+                                </span>
+                            )}
                         </div>
                         <div className="form-group">
                             <label>Título de la Landing (Opcional)</label>
