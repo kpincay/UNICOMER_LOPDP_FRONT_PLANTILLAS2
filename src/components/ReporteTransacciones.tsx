@@ -114,12 +114,23 @@ export const ReporteTransacciones: React.FC = () => {
         return Array.from(ids);
     };
 
+    const getTemplateIds = (value: unknown): string[] => {
+        const values = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
+        return values
+            .filter((item): item is string => typeof item === 'string')
+            .map(item => item.trim())
+            .filter(Boolean);
+    };
+
+    const isTransactionAccepted = (status?: string | null) =>
+        ['ACEPTADO', 'APROBADO'].includes((status || '').trim().toUpperCase());
+
     const getProcesoName = (trx: any) => {
         const pIds = getProcessIds(trx);
         if (pIds.length === 0) return 'Sin Proceso';
-        const procesoId = pIds[0];
-        const proceso = procesos.find(p => p.id === procesoId);
-        return proceso ? proceso.nombre : 'Proceso Desconocido';
+        return pIds
+            .map(procesoId => procesos.find(p => p.id === procesoId)?.nombre || 'Proceso Desconocido')
+            .join(', ');
     };
 
     const filteredTransactions = transactions.filter(t => 
@@ -156,7 +167,7 @@ export const ReporteTransacciones: React.FC = () => {
             t.cedula || '',
             t.nombres || '',
             t.correo || '',
-            t.estado === 'aprobado' ? 'Aprobado' : 'Pendiente',
+            isTransactionAccepted(t.estado) ? 'Aceptado' : 'Pendiente',
             t.ip || '',
             getProcesoName(t) || ''
         ]);
@@ -209,6 +220,7 @@ export const ReporteTransacciones: React.FC = () => {
                 detailData = detailData.find((item: any) => item.id === transaction.id) || detailData[0];
             }
 
+            detailData = { ...transaction, ...detailData };
             setSelectedTransactionDetail(detailData);
 
             // Fetch specific template acceptances from Amplify
@@ -218,7 +230,7 @@ export const ReporteTransacciones: React.FC = () => {
                     authMode: 'apiKey'
                 });
                 if (aceptaciones && aceptaciones.length > 0) {
-                    const ids = aceptaciones[0].plantillasAceptadas.split(',').map((id: string) => id.trim()).filter(Boolean);
+                    const ids = aceptaciones.flatMap(aceptacion => getTemplateIds(aceptacion.plantillasAceptadas));
                     setSelectedAceptacionPlantillas(ids);
                 }
             } catch (err) {
@@ -235,26 +247,14 @@ export const ReporteTransacciones: React.FC = () => {
     const getPlantillasForTrx = (trx: any) => {
         const pIds = getProcessIds(trx);
 
-        const validPlantillaIds = procesoPlantillas
+        const plantillaIds = new Set(procesoPlantillas
             .filter(rel => pIds.includes(rel.procesoId))
-            .map(rel => rel.plantillaId);
+            .map(rel => rel.plantillaId));
+        getTemplateIds(trx?.plantillas).forEach(id => plantillaIds.add(id));
+        getTemplateIds(trx?.plantillasAceptadas).forEach(id => plantillaIds.add(id));
+        selectedAceptacionPlantillas.forEach(id => plantillaIds.add(id));
 
-        let relatedPlantillas = plantillas.filter(p => validPlantillaIds.includes(p.id));
-
-        const addExtraPlantillas = (arr: string[]) => {
-            if (arr && Array.isArray(arr)) {
-                const extraPlantillas = plantillas.filter(p => arr.includes(p.id) && validPlantillaIds.includes(p.id));
-                const existingIds = new Set(relatedPlantillas.map(p => p.id));
-                extraPlantillas.forEach(p => {
-                    if (!existingIds.has(p.id)) relatedPlantillas.push(p);
-                });
-            }
-        };
-
-        addExtraPlantillas(trx.plantillas);
-        addExtraPlantillas(trx.plantillasAceptadas);
-
-        return relatedPlantillas;
+        return plantillas.filter(plantilla => plantillaIds.has(plantilla.id));
     };
 
     return (
@@ -332,11 +332,11 @@ export const ReporteTransacciones: React.FC = () => {
                                             <td style={{ fontWeight: 500 }}>{t.nombres}</td>
                                             <td style={{ fontSize: '0.85rem' }}>{t.correo}</td>
                                             <td>
-                                                <span className={`badge ${t.estado === 'aprobado' ? 'badge-yes' : 'badge-no'}`} style={{ 
-                                                    background: t.estado === 'aprobado' ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)',
-                                                    color: t.estado === 'aprobado' ? '#10b981' : '#f59e0b'
+                                                <span className={`badge ${isTransactionAccepted(t.estado) ? 'badge-yes' : 'badge-no'}`} style={{ 
+                                                    background: isTransactionAccepted(t.estado) ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)',
+                                                    color: isTransactionAccepted(t.estado) ? '#10b981' : '#f59e0b'
                                                 }}>
-                                                    {t.estado === 'aprobado' ? 'Aprobado' : 'Pendiente'}
+                                                    {isTransactionAccepted(t.estado) ? 'Aceptado' : 'Pendiente'}
                                                 </span>
                                             </td>
                                             <td style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
@@ -426,8 +426,8 @@ export const ReporteTransacciones: React.FC = () => {
                                         </div>
                                         <div className="info-item">
                                             <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Estado</label>
-                                            <span className={`badge ${selectedTransactionDetail.estado === 'aprobado' ? 'badge-yes' : 'badge-no'}`} style={{ display: 'inline-block', marginTop: '4px' }}>
-                                                {selectedTransactionDetail.estado.toUpperCase()}
+                                            <span className={`badge ${isTransactionAccepted(selectedTransactionDetail.estado) ? 'badge-yes' : 'badge-no'}`} style={{ display: 'inline-block', marginTop: '4px' }}>
+                                                {isTransactionAccepted(selectedTransactionDetail.estado) ? 'Aceptado' : 'Pendiente'}
                                             </span>
                                         </div>
                                     </div>
@@ -438,32 +438,33 @@ export const ReporteTransacciones: React.FC = () => {
 
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                         {(() => {
-                                            // Filtrar las plantillas del proceso que de verdad han sido aceptadas
-                                            const plantillasAceptadas = getPlantillasForTrx(selectedTransactionDetail).filter(p => {
-                                                let isAccepted = false;
-                                                if (selectedAceptacionPlantillas.length > 0) {
-                                                    isAccepted = selectedAceptacionPlantillas.includes(p.id);
-                                                } else if (selectedTransactionDetail.aceptaciones && selectedTransactionDetail.aceptaciones[p.id]) {
-                                                    isAccepted = true;
-                                                } else if (selectedTransactionDetail.estado === 'aprobado' || selectedTransactionDetail.estado === 'APROBADO') {
-                                                    isAccepted = true;
-                                                }
-                                                return isAccepted;
-                                            });
+                                            const plantillasDelProceso = getPlantillasForTrx(selectedTransactionDetail);
+                                            const idsAceptados = getTemplateIds(selectedTransactionDetail.plantillasAceptadas);
+                                            const tieneDetalleAceptacion = selectedAceptacionPlantillas.length > 0 ||
+                                                idsAceptados.length > 0 ||
+                                                Object.keys(selectedTransactionDetail.aceptaciones || {}).length > 0;
 
-                                            if (plantillasAceptadas.length > 0) {
-                                                return plantillasAceptadas.map(p => (
+                                            if (plantillasDelProceso.length > 0) {
+                                                return plantillasDelProceso.map(p => {
+                                                    const aceptada = selectedAceptacionPlantillas.includes(p.id) ||
+                                                        idsAceptados.includes(p.id) ||
+                                                        selectedTransactionDetail.aceptaciones?.[p.id] === true ||
+                                                        (!tieneDetalleAceptacion && isTransactionAccepted(selectedTransactionDetail.estado));
+                                                    return (
                                                     <div key={p.id} className="glass-card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                                         <div>
                                                             <div style={{ fontWeight: 500 }}>{p.nombre}</div>
                                                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{p.codigo} v{p.version}</div>
                                                         </div>
                                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                            <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>ACEPTADO</span>
-                                                            <CheckCircle size={20} color="#10b981" />
+                                                            <span style={{ fontSize: '0.75rem', color: aceptada ? '#10b981' : '#f59e0b', fontWeight: 600 }}>
+                                                                {aceptada ? 'ACEPTADA' : 'PENDIENTE'}
+                                                            </span>
+                                                            {aceptada && <CheckCircle size={20} color="#10b981" />}
                                                         </div>
                                                     </div>
-                                                ));
+                                                    );
+                                                });
                                             } else {
                                                 return (
                                                     <div style={{ 
@@ -475,7 +476,7 @@ export const ReporteTransacciones: React.FC = () => {
                                                         color: 'var(--text-muted)',
                                                         fontSize: '0.9rem'
                                                     }}>
-                                                        No hay plantillas aprobadas para este proceso
+                                                        No se encontraron plantillas asociadas a esta transacción
                                                     </div>
                                                 );
                                             }

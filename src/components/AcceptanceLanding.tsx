@@ -185,7 +185,7 @@ export const AcceptanceLanding: React.FC<{ transactionId: string }> = ({ transac
                 estado: 'ACEPTADO',
                 channel: transaction?.channel || 'WEB',
                 storeId: transaction?.storeId || 'MAIN_STORE',
-                process: acceptedPlantillaIds
+                process: extractProcessIds(transaction)
             });
             await lopdService.registerAcceptance(transactionId, acceptedPlantillaIds);
   
