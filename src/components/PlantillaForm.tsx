@@ -35,7 +35,7 @@ export const PlantillaForm: React.FC<PlantillaFormProps> = ({ plantilla, plantil
                 url: plantilla.url || '',
                 contenido: plantilla.contenido || '',
                 requiereAceptacion: !!plantilla.requiereAceptacion,
-                solicitarAceptacion: !!plantilla.solicitarAceptacion,
+                solicitarAceptacion: true,
                 procesosIds: selectedProcesosIds
             });
         }
@@ -191,7 +191,7 @@ export const PlantillaForm: React.FC<PlantillaFormProps> = ({ plantilla, plantil
                             <input
                                 type="checkbox"
                                 checked={formData.solicitarAceptacion}
-                                disabled={!plantilla}
+                                disabled
                                 onChange={(e) => setFormData({ ...formData, solicitarAceptacion: e.target.checked })}
                             />
                             <span className="checkmark"></span>
