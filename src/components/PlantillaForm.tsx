@@ -191,7 +191,7 @@ export const PlantillaForm: React.FC<PlantillaFormProps> = ({ plantilla, plantil
                             <input
                                 type="checkbox"
                                 checked={formData.solicitarAceptacion}
-                                disabled
+                                required
                                 onChange={(e) => setFormData({ ...formData, solicitarAceptacion: e.target.checked })}
                             />
                             <span className="checkmark"></span>
