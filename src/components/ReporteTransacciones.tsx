@@ -260,14 +260,12 @@ export const ReporteTransacciones: React.FC = () => {
     };
 
     const getPlantillasForTrx = (trx: any) => {
-        const pIds = getProcessIds(trx);
-
-        const plantillaIds = new Set(procesoPlantillas
-            .filter(rel => pIds.includes(rel.procesoId))
-            .map(rel => rel.plantillaId));
-        getTemplateIds(trx?.plantillas).forEach(id => plantillaIds.add(id));
-        getTemplateIds(trx?.plantillasAceptadas).forEach(id => plantillaIds.add(id));
-        selectedAceptacionPlantillas.forEach(id => plantillaIds.add(id));
+        const explicitPlantillaIds = getTemplateIds(trx?.plantillas);
+        const plantillaIds = explicitPlantillaIds.length > 0
+            ? new Set(explicitPlantillaIds)
+            : new Set(procesoPlantillas
+                .filter(rel => getProcessIds(trx).includes(rel.procesoId))
+                .map(rel => rel.plantillaId));
 
         return plantillas.filter(plantilla => plantillaIds.has(plantilla.id));
     };
@@ -454,7 +452,10 @@ export const ReporteTransacciones: React.FC = () => {
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                         {(() => {
                                             const plantillasDelProceso = getPlantillasForTrx(selectedTransactionDetail);
-                                            const idsAceptados = getTemplateIds(selectedTransactionDetail.plantillasAceptadas);
+                                            const idsAceptados = [
+                                                ...getTemplateIds(selectedTransactionDetail.plantillas),
+                                                ...getTemplateIds(selectedTransactionDetail.plantillasAceptadas)
+                                            ];
 
                                             if (plantillasDelProceso.length > 0) {
                                                 return plantillasDelProceso.map(p => {
