@@ -455,16 +455,12 @@ export const ReporteTransacciones: React.FC = () => {
                                         {(() => {
                                             const plantillasDelProceso = getPlantillasForTrx(selectedTransactionDetail);
                                             const idsAceptados = getTemplateIds(selectedTransactionDetail.plantillasAceptadas);
-                                            const tieneDetalleAceptacion = selectedAceptacionPlantillas.length > 0 ||
-                                                idsAceptados.length > 0 ||
-                                                Object.keys(selectedTransactionDetail.aceptaciones || {}).length > 0;
 
                                             if (plantillasDelProceso.length > 0) {
                                                 return plantillasDelProceso.map(p => {
                                                     const aceptada = selectedAceptacionPlantillas.includes(p.id) ||
                                                         idsAceptados.includes(p.id) ||
-                                                        selectedTransactionDetail.aceptaciones?.[p.id] === true ||
-                                                        (!tieneDetalleAceptacion && isTransactionAccepted(selectedTransactionDetail.estado));
+                                                        selectedTransactionDetail.aceptaciones?.[p.id] === true;
                                                     return (
                                                     <div key={p.id} className="glass-card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                                         <div>
