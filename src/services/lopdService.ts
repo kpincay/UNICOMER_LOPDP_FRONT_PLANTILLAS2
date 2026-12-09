@@ -41,6 +41,7 @@ export interface TransactionUpdateData {
     channel: string;
     storeId: string;
     process: string[];
+    plantillas: string[];
 }
 
 export const lopdService = {
